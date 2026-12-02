@@ -1,5 +1,5 @@
 
-name: Hybrid 3D Environment and 2D SVG Character
+name: Improved 3D World with 2D SVG Character
 
 on:
   workflow_dispatch:
@@ -18,354 +18,391 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install packages
+      - name: Install dependencies
         run: |
           npm init -y
           npm install remotion@4 @remotion/cli@4 @remotion/three@4 three @react-three/fiber@8 react@18 react-dom@18
 
-      - name: Create Remotion config
+      - name: Configure Remotion
         run: |
           cat > remotion.config.mjs <<'EOF'
           import {Config} from '@remotion/cli/config';
           Config.setChromiumOpenGlRenderer('angle');
           EOF
 
-      - name: Create animation
+      - name: Create video composition
         run: |
           mkdir -p src out
-
           cat > src/index.jsx <<'EOF'
           import React from 'react';
+          import {registerRoot} from 'remotion';
           import {
-            registerRoot,
+            Composition,
             useCurrentFrame,
             interpolate,
-            Composition,
             AbsoluteFill
           } from 'remotion';
-
           import {ThreeCanvas} from '@remotion/three';
+          import * as THREE from 'three';
           import {useThree} from '@react-three/fiber';
 
-          // 3D CAMERA
-          const Camera = () => {
-            const frame = useCurrentFrame();
-            const camera = useThree((s) => s.camera);
-
-            camera.position.set(
-              Math.sin(frame * 0.012) * 1.5,
-              6,
-              17 - frame * 0.018
-            );
-
-            camera.lookAt(0, 0.7, 0);
-
-            return null;
-          };
-
-          // LOW POLY TREE
-          const Tree = ({position, scale = 1}) => (
+          const Tree = ({position, scale = 1, type = 0}) => (
             <group position={position} scale={scale}>
-              <mesh position={[0, 0.8, 0]}>
-                <cylinderGeometry args={[0.16, 0.22, 1.6, 5]} />
-                <meshStandardMaterial color="#76503a" flatShading />
+              <mesh position={[0, 0.65, 0]} castShadow>
+                <cylinderGeometry args={[0.09, 0.14, 1.3, 5]} />
+                <meshStandardMaterial color="#765039" flatShading />
+              </mesh>
+              {type === 0 ? (
+                <>
+                  <mesh position={[0, 1.55, 0]} castShadow>
+                    <coneGeometry args={[0.8, 1.5, 6]} />
+                    <meshStandardMaterial color="#477b49" flatShading />
+                  </mesh>
+                  <mesh position={[0, 2.2, 0]} castShadow>
+                    <coneGeometry args={[0.58, 1.2, 6]} />
+                    <meshStandardMaterial color="#5c9653" flatShading />
+                  </mesh>
+                </>
+              ) : (
+                <>
+                  <mesh position={[0, 1.6, 0]} castShadow>
+                    <icosahedronGeometry args={[0.8, 0]} />
+                    <meshStandardMaterial color="#527e48" flatShading />
+                  </mesh>
+                  <mesh position={[0.35, 1.9, 0.1]}>
+                    <icosahedronGeometry args={[0.48, 0]} />
+                    <meshStandardMaterial color="#689456" flatShading />
+                  </mesh>
+                </>
+              )}
+            </group>
+          );
+
+          const House = ({position, scale = 1, color = '#e8c99b'}) => (
+            <group position={position} scale={scale}>
+              <mesh position={[0, 1, 0]} castShadow>
+                <boxGeometry args={[2.1, 1.9, 1.8]} />
+                <meshStandardMaterial color={color} flatShading />
               </mesh>
 
-              <mesh position={[0, 1.8, 0]}>
-                <coneGeometry args={[1, 2, 5]} />
-                <meshStandardMaterial color="#287a49" flatShading />
+              <mesh position={[0, 2.15, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+                <coneGeometry args={[1.55, 1.15, 4]} />
+                <meshStandardMaterial color="#934d3b" flatShading />
               </mesh>
 
-              <mesh position={[0, 2.6, 0]}>
-                <coneGeometry args={[0.7, 1.6, 5]} />
-                <meshStandardMaterial color="#3b9b58" flatShading />
+              <mesh position={[0, 0.65, 0.92]}>
+                <boxGeometry args={[0.45, 0.9, 0.06]} />
+                <meshStandardMaterial color="#67432e" />
+              </mesh>
+
+              {[-0.65, 0.65].map((x) => (
+                <mesh key={x} position={[x, 1.2, 0.93]}>
+                  <boxGeometry args={[0.42, 0.42, 0.07]} />
+                  <meshStandardMaterial color="#91c6d0" />
+                </mesh>
+              ))}
+
+              <mesh position={[0, 0.12, 0]}>
+                <boxGeometry args={[2.3, 0.22, 2]} />
+                <meshStandardMaterial color="#b8a17d" />
               </mesh>
             </group>
           );
 
-          // 3D HOUSE
-          const House = () => (
-            <group position={[2, 0, -3]}>
-              <mesh position={[0, 0.8, 0]}>
-                <boxGeometry args={[2.4, 1.6, 2]} />
-                <meshStandardMaterial color="#e8c99b" flatShading />
+          const StreetLamp = ({position}) => (
+            <group position={position}>
+              <mesh position={[0, 1.5, 0]}>
+                <cylinderGeometry args={[0.035, 0.055, 3, 6]} />
+                <meshStandardMaterial color="#343c40" />
               </mesh>
-
-              <mesh position={[-0.6, 1.85, 0]} rotation={[0, 0, 0.73]}>
-                <boxGeometry args={[1.55, 0.16, 2.3]} />
-                <meshStandardMaterial color="#a84d3d" flatShading />
+              <mesh position={[0.22, 2.95, 0]}>
+                <boxGeometry args={[0.5, 0.09, 0.12]} />
+                <meshStandardMaterial color="#343c40" />
               </mesh>
-
-              <mesh position={[0.6, 1.85, 0]} rotation={[0, 0, -0.73]}>
-                <boxGeometry args={[1.55, 0.16, 2.3]} />
-                <meshStandardMaterial color="#a84d3d" flatShading />
-              </mesh>
-
-              <mesh position={[0, 0.55, 1.03]}>
-                <boxGeometry args={[0.48, 1.1, 0.08]} />
-                <meshStandardMaterial color="#70452d" />
-              </mesh>
-
-              <mesh position={[-0.78, 1, 1.03]}>
-                <boxGeometry args={[0.5, 0.5, 0.08]} />
-                <meshStandardMaterial color="#72b7d3" />
-              </mesh>
-
-              <mesh position={[0.78, 1, 1.03]}>
-                <boxGeometry args={[0.5, 0.5, 0.08]} />
-                <meshStandardMaterial color="#72b7d3" />
+              <mesh position={[0.42, 2.85, 0]}>
+                <sphereGeometry args={[0.13, 8, 6]} />
+                <meshStandardMaterial
+                  color="#ffe7a3"
+                  emissive="#ffcc66"
+                  emissiveIntensity={0.5}
+                />
               </mesh>
             </group>
           );
 
-          // 3D ENVIRONMENT
-          const Environment = () => {
+          const Fence = ({position, length = 3}) => (
+            <group position={position}>
+              {Array.from({length: Math.floor(length / 0.65) + 1}, (_, i) => (
+                <mesh key={i} position={[i * 0.65, 0.38, 0]}>
+                  <boxGeometry args={[0.09, 0.8, 0.09]} />
+                  <meshStandardMaterial color="#9a744b" />
+                </mesh>
+              ))}
+              {[0.25, 0.58].map((y) => (
+                <mesh key={y} position={[length / 2, y, 0]}>
+                  <boxGeometry args={[length, 0.09, 0.09]} />
+                  <meshStandardMaterial color="#b18a5b" />
+                </mesh>
+              ))}
+            </group>
+          );
+
+          const World = () => {
             const frame = useCurrentFrame();
+            const {camera} = useThree();
+
+            const move = interpolate(frame, [0, 90], [0, 0.35], {
+              extrapolateRight: 'clamp'
+            });
+
+            camera.position.set(8, 7.5, 13 - move);
+            camera.lookAt(0, 1.1, 0);
 
             return (
-              <ThreeCanvas
-                width={1080}
-                height={1920}
-                camera={{
-                  fov: 38,
-                  position: [0, 6, 17]
-                }}
-                style={{
-                  width: '1080px',
-                  height: '1920px',
-                  backgroundColor: '#9bd5e8'
-                }}
-              >
-                <Camera />
+              <>
+                <color attach="background" args={['#a9d4e5']} />
+                <fog attach="fog" args={['#a9d4e5', 18, 42]} />
 
-                <ambientLight intensity={1} />
-
+                <ambientLight intensity={1.2} />
                 <directionalLight
-                  position={[5, 12, 8]}
+                  position={[8, 12, 6]}
                   intensity={2}
+                  castShadow
                 />
 
                 {/* Ground */}
-                <mesh
-                  rotation={[-Math.PI / 2, 0, 0]}
-                  position={[0, -0.12, 0]}
-                >
-                  <planeGeometry args={[200, 200]} />
-                  <meshStandardMaterial color="#79ad58" />
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0]}>
+                  <planeGeometry args={[100, 100]} />
+                  <meshStandardMaterial color="#83a96b" flatShading />
                 </mesh>
 
-                {/* Road */}
-                <mesh
-                  rotation={[-Math.PI / 2, 0, 0]}
-                  position={[0, -0.09, 3]}
-                >
-                  <planeGeometry args={[5, 100]} />
-                  <meshStandardMaterial color="#777777" />
+                {/* Main asphalt road */}
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+                  <planeGeometry args={[5.4, 100]} />
+                  <meshStandardMaterial color="#555b60" roughness={1} />
                 </mesh>
 
                 {/* Road markings */}
-                {[-15, -10, -5, 0, 5, 10, 15].map((z) => (
+                {Array.from({length: 18}, (_, i) => (
                   <mesh
-                    key={z}
+                    key={i}
                     rotation={[-Math.PI / 2, 0, 0]}
-                    position={[0, -0.075, z]}
+                    position={[0, 0.005, -28 + i * 3.5]}
                   >
-                    <planeGeometry args={[0.15, 2]} />
-                    <meshBasicMaterial color="#f4e5a2" />
+                    <planeGeometry args={[0.12, 1.7]} />
+                    <meshBasicMaterial color="#f3e9c5" />
                   </mesh>
                 ))}
 
-                {/* Hills */}
-                <mesh position={[-7, 1.5, -9]}>
-                  <coneGeometry args={[5, 4, 6]} />
-                  <meshStandardMaterial color="#73966b" flatShading />
-                </mesh>
+                {/* Sidewalks */}
+                {[-3.2, 3.2].map((x) => (
+                  <mesh
+                    key={x}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                    position={[x, 0.02, 0]}
+                  >
+                    <planeGeometry args={[1, 100]} />
+                    <meshStandardMaterial color="#c1bcae" />
+                  </mesh>
+                ))}
 
-                <mesh position={[8, 1.8, -12]}>
-                  <coneGeometry args={[6, 5, 7]} />
-                  <meshStandardMaterial color="#638b68" flatShading />
-                </mesh>
+                {/* Distant hills */}
+                {[-13, -7, 0, 8, 15].map((x, i) => (
+                  <mesh
+                    key={x}
+                    position={[x, 1.8 + (i % 2) * 0.8, -15]}
+                    scale={[5, 3 + (i % 3), 2]}
+                  >
+                    <sphereGeometry args={[1, 7, 5]} />
+                    <meshStandardMaterial
+                      color={i % 2 ? '#789d70' : '#6d936c'}
+                      flatShading
+                    />
+                  </mesh>
+                ))}
+
+                {/* Houses */}
+                <House position={[-6, 0, -4]} scale={1.15} />
+                <House position={[6, 0, -9]} scale={0.9} color="#d8b48d" />
+                <House position={[-7, 0, 7]} scale={0.8} color="#d4c39b" />
 
                 {/* Trees */}
-                <Tree position={[-5, 0, -3]} scale={1.2} />
-                <Tree position={[-5, 0, 3]} scale={0.9} />
-                <Tree position={[-8, 0, -7]} scale={1.3} />
-                <Tree position={[6, 0, -5]} scale={1.1} />
-                <Tree position={[7, 0, 2]} scale={0.9} />
-                <Tree position={[5, 0, -10]} scale={1.3} />
+                {[
+                  [-5, 0, -10, 1.2, 0],
+                  [5, 0, -4, 0.9, 1],
+                  [-5, 0, 3, 1, 1],
+                  [7, 0, 3, 1.2, 0],
+                  [-8, 0, 12, 1.1, 0],
+                  [5, 0, 12, 0.9, 1],
+                  [-3.8, 0, -17, 0.8, 0],
+                  [4.2, 0, -18, 1, 1]
+                ].map(([x, y, z, s, t], i) => (
+                  <Tree
+                    key={i}
+                    position={[x, y, z]}
+                    scale={s}
+                    type={t}
+                  />
+                ))}
 
-                <House />
+                {/* Fences */}
+                <Fence position={[-8, 0, 1]} length={3} />
+                <Fence position={[-8, 0, 4.5]} length={2.5} />
+                <Fence position={[7.5, 0, -5]} length={3} />
 
-                {/* Moving clouds */}
-                <group position={[0, 7, -10]}>
-                  <mesh position={[-3 + frame * 0.015, 0, 0]}>
-                    <sphereGeometry args={[0.8, 7, 5]} />
-                    <meshBasicMaterial color="#ffffff" />
+                {/* Street lights */}
+                <StreetLamp position={[-3.9, 0, -2]} />
+                <StreetLamp position={[3.9, 0, 5]} />
+
+                {/* Small roadside rocks */}
+                {[-1, 1, 3].map((z, i) => (
+                  <mesh key={i} position={[-4, 0.16, z]} rotation={[0.2, i, 0]}>
+                    <dodecahedronGeometry args={[0.22, 0]} />
+                    <meshStandardMaterial color="#8b8e78" flatShading />
                   </mesh>
-
-                  <mesh position={[-2.2 + frame * 0.015, 0.2, 0]}>
-                    <sphereGeometry args={[1, 7, 5]} />
-                    <meshBasicMaterial color="#ffffff" />
-                  </mesh>
-
-                  <mesh position={[-1.4 + frame * 0.015, 0, 0]}>
-                    <sphereGeometry args={[0.7, 7, 5]} />
-                    <meshBasicMaterial color="#ffffff" />
-                  </mesh>
-                </group>
-              </ThreeCanvas>
+                ))}
+              </>
             );
           };
 
-          // PURE 2D SVG CHARACTER
           const SVGCharacter = () => {
             const frame = useCurrentFrame();
-
-            const walk = Math.sin(frame * 0.22) * 25;
-            const bounce = Math.abs(Math.sin(frame * 0.22)) * 9;
-
-            const x = interpolate(
-              frame,
-              [0, 89],
-              [-180, 180]
-            );
+            const step = Math.sin(frame * 0.18) * 5;
+            const bob = Math.abs(Math.sin(frame * 0.18)) * 7;
 
             return (
               <svg
                 viewBox="0 0 1080 1920"
-                width="1080"
-                height="1920"
                 style={{
                   position: 'absolute',
-                  inset: 0,
                   width: '100%',
-                  height: '100%'
+                  height: '100%',
+                  overflow: 'visible'
                 }}
               >
-                <g transform={`translate(${x}, ${bounce})`}>
+                <g transform={`translate(0 ${bob})`}>
+                  {/* Shadow */}
+                  <ellipse
+                    cx="540"
+                    cy="1515"
+                    rx="115"
+                    ry="24"
+                    fill="#24342c"
+                    opacity="0.25"
+                  />
+
                   {/* Legs */}
-                  <g
-                    transform={`rotate(${walk} 540 1430)`}
-                  >
+                  <g transform={`rotate(${step} 540 1400)`}>
                     <path
-                      d="M510 1370 L505 1510 Q505 1540 480 1540 L470 1540"
-                      fill="none"
-                      stroke="#273449"
-                      strokeWidth="32"
-                      strokeLinecap="round"
+                      d="M495 1360 L490 1480 Q490 1500 520 1500 L535 1495 L530 1360 Z"
+                      fill="#344c68"
+                      stroke="#243448"
+                      strokeWidth="9"
+                      strokeLinejoin="round"
                     />
                     <path
-                      d="M470 1540 Q450 1550 475 1560 L525 1560"
-                      fill="none"
-                      stroke="#303b50"
-                      strokeWidth="25"
-                      strokeLinecap="round"
+                      d="M475 1490 Q500 1485 530 1495 L535 1520 Q510 1535 465 1515 Z"
+                      fill="#e9e3d7"
+                      stroke="#333"
+                      strokeWidth="8"
                     />
                   </g>
 
-                  <g
-                    transform={`rotate(${-walk} 570 1430)`}
-                  >
+                  <g transform={`rotate(${-step} 580 1400)`}>
                     <path
-                      d="M570 1370 L575 1510 Q575 1540 600 1540"
-                      fill="none"
-                      stroke="#273449"
-                      strokeWidth="32"
-                      strokeLinecap="round"
+                      d="M555 1360 L550 1480 Q550 1500 580 1500 L600 1495 L595 1360 Z"
+                      fill="#344c68"
+                      stroke="#243448"
+                      strokeWidth="9"
+                      strokeLinejoin="round"
                     />
                     <path
-                      d="M600 1540 Q630 1550 625 1560 L580 1560"
-                      fill="none"
-                      stroke="#303b50"
-                      strokeWidth="25"
-                      strokeLinecap="round"
+                      d="M545 1490 Q575 1485 600 1495 L610 1520 Q580 1535 535 1515 Z"
+                      fill="#e9e3d7"
+                      stroke="#333"
+                      strokeWidth="8"
                     />
                   </g>
 
                   {/* Body */}
                   <path
-                    d="M475 1120 Q540 1090 605 1120 L620 1380 Q540 1410 460 1380 Z"
-                    fill="#2775b8"
-                    stroke="#26364b"
-                    strokeWidth="9"
+                    d="M470 1070 Q540 1040 610 1070 L630 1355 Q540 1390 450 1355 Z"
+                    fill="#e0a84f"
+                    stroke="#38342e"
+                    strokeWidth="12"
                     strokeLinejoin="round"
                   />
 
-                  {/* Shirt detail */}
-                  <path
-                    d="M515 1130 L540 1165 L565 1130"
-                    fill="none"
-                    stroke="#e7f2ff"
-                    strokeWidth="9"
-                  />
-
                   {/* Left arm */}
-                  <g transform={`rotate(${walk * 0.65} 475 1150)`}>
+                  <g transform={`rotate(${step * 1.3} 470 1100)`}>
                     <path
-                      d="M475 1150 L430 1280"
-                      stroke="#f0bd96"
-                      strokeWidth="27"
-                      strokeLinecap="round"
+                      d="M470 1090 Q430 1110 415 1195 L390 1260"
                       fill="none"
+                      stroke="#e9b98c"
+                      strokeWidth="32"
+                      strokeLinecap="round"
                     />
-                    <circle cx="430" cy="1280" r="17" fill="#f0bd96" />
+                    <path
+                      d="M390 1240 Q370 1265 390 1285 Q415 1290 420 1260"
+                      fill="#e9b98c"
+                      stroke="#38342e"
+                      strokeWidth="7"
+                    />
                   </g>
 
                   {/* Right arm */}
-                  <g transform={`rotate(${-walk * 0.65} 605 1150)`}>
+                  <g transform={`rotate(${-step * 1.3} 610 1100)`}>
                     <path
-                      d="M605 1150 L650 1280"
-                      stroke="#f0bd96"
-                      strokeWidth="27"
-                      strokeLinecap="round"
+                      d="M610 1090 Q650 1110 665 1195 L690 1260"
                       fill="none"
+                      stroke="#e9b98c"
+                      strokeWidth="32"
+                      strokeLinecap="round"
                     />
-                    <circle cx="650" cy="1280" r="17" fill="#f0bd96" />
+                    <path
+                      d="M690 1240 Q710 1265 690 1285 Q665 1290 660 1260"
+                      fill="#e9b98c"
+                      stroke="#38342e"
+                      strokeWidth="7"
+                    />
                   </g>
 
                   {/* Neck */}
                   <rect
-                    x="515"
-                    y="1045"
-                    width="50"
+                    x="510"
+                    y="1020"
+                    width="60"
                     height="85"
                     rx="18"
-                    fill="#e9b58f"
+                    fill="#e9b98c"
                   />
-
-                  {/* Ears */}
-                  <circle cx="450" cy="1000" r="27" fill="#e9b58f" />
-                  <circle cx="630" cy="1000" r="27" fill="#e9b58f" />
 
                   {/* Head */}
                   <ellipse
                     cx="540"
-                    cy="990"
-                    rx="92"
-                    ry="112"
-                    fill="#f1c7a5"
-                    stroke="#49352b"
-                    strokeWidth="8"
+                    cy="950"
+                    rx="112"
+                    ry="130"
+                    fill="#f0c49a"
+                    stroke="#38342e"
+                    strokeWidth="11"
                   />
 
                   {/* Hair */}
                   <path
-                    d="M450 980 Q425 870 520 860 Q625 840 632 960 Q600 930 575 925 Q535 950 480 920 Z"
-                    fill="#49352b"
-                    stroke="#49352b"
-                    strokeWidth="8"
-                    strokeLinejoin="round"
+                    d="M430 950 Q410 820 500 810 Q600 775 650 880 L640 950 Q610 900 570 895 Q510 930 430 950 Z"
+                    fill="#49382f"
+                    stroke="#38342e"
+                    strokeWidth="9"
                   />
 
-                  {/* Eyes */}
-                  <ellipse cx="505" cy="995" rx="8" ry="12" fill="#292929" />
-                  <ellipse cx="575" cy="995" rx="8" ry="12" fill="#292929" />
-
-                  {/* Smile */}
+                  {/* Face */}
+                  <ellipse cx="500" cy="965" rx="9" ry="13" fill="#292725" />
+                  <ellipse cx="580" cy="965" rx="9" ry="13" fill="#292725" />
                   <path
-                    d="M515 1040 Q540 1060 565 1040"
+                    d="M510 1010 Q540 1030 570 1010"
                     fill="none"
-                    stroke="#8c5145"
+                    stroke="#754b3d"
                     strokeWidth="7"
                     strokeLinecap="round"
                   />
@@ -374,26 +411,29 @@ jobs:
             );
           };
 
-          // FINAL COMPOSITION
-          const Main = () => (
-            <AbsoluteFill
-              style={{
-                backgroundColor: '#9bd5e8',
-                overflow: 'hidden'
-              }}
-            >
-              <AbsoluteFill>
-                <Environment />
-              </AbsoluteFill>
-
+          const Video = () => (
+            <AbsoluteFill style={{backgroundColor: '#a9d4e5'}}>
+              <ThreeCanvas
+                width={1080}
+                height={1920}
+                camera={{
+                  position: [8, 7.5, 13],
+                  fov: 42,
+                  near: 0.1,
+                  far: 100
+                }}
+                shadows
+              >
+                <World />
+              </ThreeCanvas>
               <SVGCharacter />
             </AbsoluteFill>
           );
 
-          const Root = () => (
+          const RemotionRoot = () => (
             <Composition
-              id="HybridWorld"
-              component={Main}
+              id="ImprovedWorld"
+              component={Video}
               durationInFrames={90}
               fps={30}
               width={1080}
@@ -401,17 +441,17 @@ jobs:
             />
           );
 
-          registerRoot(Root);
+          registerRoot(RemotionRoot);
           EOF
 
       - name: Render MP4
         run: |
           npx remotion browser ensure
-          npx remotion render src/index.jsx HybridWorld out/hybrid-world.mp4 --codec=h264 --concurrency=2
+          npx remotion render src/index.jsx ImprovedWorld out/improved-world.mp4 --codec=h264 --concurrency=2
 
       - name: Upload video
         uses: actions/upload-artifact@v4
         with:
-          name: hybrid-world-test
-          path: out/hybrid-world.mp4
+          name: improved-world-test
+          path: out/improved-world.mp4
           if-no-files-found: error
