@@ -36,7 +36,7 @@ jobs:
 
           cat > src/index.jsx <<'EOF'
           import React from 'react';
-          import {registerRoot, useCurrentFrame, interpolate, AbsoluteFill, Composition} from 'remotion';
+          import {registerRoot, useCurrentFrame, interpolate, Composition} from 'remotion';
           import {ThreeCanvas} from '@remotion/three';
           import {useThree} from '@react-three/fiber';
 
@@ -125,7 +125,7 @@ jobs:
 
                 {/* Badan */}
                 <mesh position={[0, 0.95, 0]}>
-                  <roundedBoxGeometry args={[0.55, 0.75, 0.08, 3, 0.08]} />
+                  <boxGeometry args={[0.55, 0.75, 0.08]} />
                   <meshBasicMaterial color="#2563a6" />
                 </mesh>
 
