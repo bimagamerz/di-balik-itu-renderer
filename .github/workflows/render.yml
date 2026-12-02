@@ -1,5 +1,5 @@
 
-name: Remotion Render Test
+name: ThreeJS Low Poly Test
 
 on:
   workflow_dispatch:
@@ -18,59 +18,127 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Remotion
+      - name: Install packages
         run: |
           npm init -y
-          npm install remotion@4 @remotion/cli@4 react@18 react-dom@18
+          npm install remotion@4 @remotion/cli@4 @remotion/three@4 three @react-three/fiber@8 react@18 react-dom@18
 
-      - name: Create test composition
+      - name: Create Remotion config
+        run: |
+          cat > remotion.config.mjs <<'EOF'
+          import {Config} from '@remotion/cli/config';
+          Config.setChromiumOpenGlRenderer('angle');
+          EOF
+
+      - name: Create 3D composition
         run: |
           mkdir -p src out
 
           cat > src/index.jsx <<'EOF'
-          import React from "react";
-          import {registerRoot} from "remotion";
-          import {Composition, AbsoluteFill, useCurrentFrame, interpolate} from "remotion";
+          import React from 'react';
+          import {registerRoot} from 'remotion';
+          import {Composition, useCurrentFrame} from 'remotion';
+          import {ThreeCanvas} from '@remotion/three';
+          import {useThree} from '@react-three/fiber';
 
-          const TestVideo = () => {
+          const Camera = () => {
             const frame = useCurrentFrame();
-            const x = interpolate(frame, [0, 89], [-300, 300]);
+            const camera = useThree((s) => s.camera);
+
+            camera.position.set(0, 5.5 - frame * 0.008, 15 - frame * 0.045);
+            camera.lookAt(0, 0, 0);
+            return null;
+          };
+
+          const Tree = ({position, scale = 1}) => (
+            <group position={position} scale={scale}>
+              <mesh position={[0, 0.65, 0]}>
+                <cylinderGeometry args={[0.12, 0.18, 1.3, 5]} />
+                <meshStandardMaterial color="#795548" flatShading />
+              </mesh>
+              <mesh position={[0, 1.5, 0]}>
+                <coneGeometry args={[0.8, 1.8, 5]} />
+                <meshStandardMaterial color="#287a49" flatShading />
+              </mesh>
+              <mesh position={[0, 2.15, 0]}>
+                <coneGeometry args={[0.55, 1.3, 5]} />
+                <meshStandardMaterial color="#3b9b58" flatShading />
+              </mesh>
+            </group>
+          );
+
+          const House = () => (
+            <group position={[1.2, 0, 0.5]}>
+              <mesh position={[0, 0.7, 0]}>
+                <boxGeometry args={[1.8, 1.4, 1.6]} />
+                <meshStandardMaterial color="#e8c99b" flatShading />
+              </mesh>
+              <mesh position={[0, 1.65, 0]}>
+                <coneGeometry args={[1.45, 1, 4]} />
+                <meshStandardMaterial color="#a84d3d" flatShading />
+              </mesh>
+              <mesh position={[0, 0.45, 0.82]}>
+                <boxGeometry args={[0.4, 0.85, 0.08]} />
+                <meshStandardMaterial color="#70452d" />
+              </mesh>
+            </group>
+          );
+
+          const Island = () => {
+            const frame = useCurrentFrame();
 
             return (
-              <AbsoluteFill
-                style={{
-                  background: "linear-gradient(160deg, #101827, #164e63)",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  color: "white",
-                  fontFamily: "Arial"
-                }}
+              <ThreeCanvas
+                width={1080}
+                height={1920}
+                camera={{fov: 38, position: [0, 5, 15]}}
+                style={{backgroundColor: '#9bd5e8'}}
               >
-                <div style={{
-                  fontSize: 90,
-                  fontWeight: "bold",
-                  marginBottom: 50
-                }}>
-                  DI BALIK ITU
-                </div>
-                <div style={{
-                  width: 180,
-                  height: 180,
-                  borderRadius: 30,
-                  background: "#22d3ee",
-                  transform: `translateX(${x}px) rotate(${frame * 4}deg)`
-                }} />
-                <div style={{fontSize: 42, marginTop: 70}}>
-                  REMOTION TEST
-                </div>
-              </AbsoluteFill>
+                <Camera />
+                <ambientLight intensity={0.8} />
+                <directionalLight
+                  position={[5, 10, 6]}
+                  intensity={2}
+                  castShadow
+                />
+
+                <group rotation={[0, frame * 0.003, 0]}>
+                  <mesh position={[0, -0.85, 0]}>
+                    <cylinderGeometry args={[5.5, 4.7, 1.3, 9]} />
+                    <meshStandardMaterial color="#7a5639" flatShading />
+                  </mesh>
+
+                  <mesh position={[0, -0.18, 0]}>
+                    <cylinderGeometry args={[5.45, 5.45, 0.12, 9]} />
+                    <meshStandardMaterial color="#79ad58" flatShading />
+                  </mesh>
+
+                  <mesh position={[-2, 0.6, -2]}>
+                    <coneGeometry args={[1.5, 2.5, 5]} />
+                    <meshStandardMaterial color="#73966b" flatShading />
+                  </mesh>
+
+                  <mesh position={[-2, 1.85, -2]}>
+                    <coneGeometry args={[0.65, 1, 5]} />
+                    <meshStandardMaterial color="#d9e5d7" flatShading />
+                  </mesh>
+
+                  <Tree position={[-3, -0.1, 0]} scale={0.8} />
+                  <Tree position={[-2.6, -0.1, 2]} scale={0.65} />
+                  <Tree position={[3.1, -0.1, -1]} scale={0.85} />
+                  <Tree position={[3.4, -0.1, 1.3]} scale={0.7} />
+                  <Tree position={[0, -0.1, -3]} scale={0.6} />
+
+                  <House />
+                </group>
+              </ThreeCanvas>
             );
           };
 
           const Root = () => (
             <Composition
-              id="Test"
-              component={TestVideo}
+              id="Island"
+              component={Island}
               durationInFrames={90}
               fps={30}
               width={1080}
@@ -81,14 +149,14 @@ jobs:
           registerRoot(Root);
           EOF
 
-      - name: Render MP4
+      - name: Render 3D MP4
         run: |
           npx remotion browser ensure
-          npx remotion render src/index.jsx Test out/test.mp4 --codec=h264 --concurrency=2
+          npx remotion render src/index.jsx Island out/island.mp4 --codec=h264 --concurrency=2
 
-      - name: Upload MP4
+      - name: Upload video
         uses: actions/upload-artifact@v4
         with:
-          name: remotion-test
-          path: out/test.mp4
+          name: low-poly-3d-test
+          path: out/island.mp4
           if-no-files-found: error
