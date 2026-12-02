@@ -1,5 +1,5 @@
 
-name: ThreeJS Low Poly Test
+name: Low Poly World and 2D Character
 
 on:
   workflow_dispatch:
@@ -30,14 +30,13 @@ jobs:
           Config.setChromiumOpenGlRenderer('angle');
           EOF
 
-      - name: Create 3D composition
+      - name: Create animation
         run: |
           mkdir -p src out
 
           cat > src/index.jsx <<'EOF'
           import React from 'react';
-          import {registerRoot} from 'remotion';
-          import {Composition, useCurrentFrame} from 'remotion';
+          import {registerRoot, useCurrentFrame, interpolate, AbsoluteFill, Composition} from 'remotion';
           import {ThreeCanvas} from '@remotion/three';
           import {useThree} from '@react-three/fiber';
 
@@ -45,8 +44,13 @@ jobs:
             const frame = useCurrentFrame();
             const camera = useThree((s) => s.camera);
 
-            camera.position.set(0, 5.5 - frame * 0.008, 15 - frame * 0.045);
-            camera.lookAt(0, 0, 0);
+            camera.position.set(
+              0,
+              5.2 - frame * 0.006,
+              15 - frame * 0.025
+            );
+            camera.lookAt(0, 0.5, 0);
+
             return null;
           };
 
@@ -56,10 +60,12 @@ jobs:
                 <cylinderGeometry args={[0.12, 0.18, 1.3, 5]} />
                 <meshStandardMaterial color="#795548" flatShading />
               </mesh>
+
               <mesh position={[0, 1.5, 0]}>
                 <coneGeometry args={[0.8, 1.8, 5]} />
                 <meshStandardMaterial color="#287a49" flatShading />
               </mesh>
+
               <mesh position={[0, 2.15, 0]}>
                 <coneGeometry args={[0.55, 1.3, 5]} />
                 <meshStandardMaterial color="#3b9b58" flatShading />
@@ -88,10 +94,92 @@ jobs:
                 <boxGeometry args={[0.4, 0.85, 0.08]} />
                 <meshStandardMaterial color="#70452d" />
               </mesh>
+
+              <mesh position={[-0.55, 0.85, 0.82]}>
+                <boxGeometry args={[0.38, 0.38, 0.06]} />
+                <meshStandardMaterial color="#72b7d3" />
+              </mesh>
             </group>
           );
 
-          const Island = () => {
+          const Character = () => {
+            const frame = useCurrentFrame();
+
+            const walk = Math.sin(frame * 0.22);
+            const bounce = Math.abs(Math.sin(frame * 0.22)) * 0.08;
+            const x = interpolate(frame, [0, 89], [-3.5, 2.5]);
+
+            return (
+              <group position={[x, bounce, 2]}>
+                {/* Kepala */}
+                <mesh position={[0, 1.65, 0]}>
+                  <circleGeometry args={[0.32, 32]} />
+                  <meshBasicMaterial color="#f1c7a5" />
+                </mesh>
+
+                {/* Rambut */}
+                <mesh position={[0, 1.85, -0.01]}>
+                  <circleGeometry args={[0.32, 32, 0, Math.PI]} />
+                  <meshBasicMaterial color="#49352b" />
+                </mesh>
+
+                {/* Badan */}
+                <mesh position={[0, 0.95, 0]}>
+                  <roundedBoxGeometry args={[0.55, 0.75, 0.08, 3, 0.08]} />
+                  <meshBasicMaterial color="#2563a6" />
+                </mesh>
+
+                {/* Mata */}
+                <mesh position={[-0.11, 1.68, 0.06]}>
+                  <circleGeometry args={[0.035, 12]} />
+                  <meshBasicMaterial color="#222222" />
+                </mesh>
+
+                <mesh position={[0.11, 1.68, 0.06]}>
+                  <circleGeometry args={[0.035, 12]} />
+                  <meshBasicMaterial color="#222222" />
+                </mesh>
+
+                {/* Kaki kiri */}
+                <mesh
+                  position={[-0.16, 0.35, 0]}
+                  rotation={[0, 0, walk * 0.45]}
+                >
+                  <boxGeometry args={[0.14, 0.55, 0.1]} />
+                  <meshBasicMaterial color="#303b50" />
+                </mesh>
+
+                {/* Kaki kanan */}
+                <mesh
+                  position={[0.16, 0.35, 0]}
+                  rotation={[0, 0, -walk * 0.45]}
+                >
+                  <boxGeometry args={[0.14, 0.55, 0.1]} />
+                  <meshBasicMaterial color="#303b50" />
+                </mesh>
+
+                {/* Tangan kiri */}
+                <mesh
+                  position={[-0.38, 0.95, 0]}
+                  rotation={[0, 0, -walk * 0.5]}
+                >
+                  <boxGeometry args={[0.13, 0.55, 0.1]} />
+                  <meshBasicMaterial color="#f1c7a5" />
+                </mesh>
+
+                {/* Tangan kanan */}
+                <mesh
+                  position={[0.38, 0.95, 0]}
+                  rotation={[0, 0, walk * 0.5]}
+                >
+                  <boxGeometry args={[0.13, 0.55, 0.1]} />
+                  <meshBasicMaterial color="#f1c7a5" />
+                </mesh>
+              </group>
+            );
+          };
+
+          const World = () => {
             const frame = useCurrentFrame();
 
             return (
@@ -103,29 +191,33 @@ jobs:
               >
                 <Camera />
 
-                <ambientLight intensity={0.8} />
+                <ambientLight intensity={0.9} />
+
                 <directionalLight
                   position={[5, 10, 6]}
                   intensity={2}
-                  castShadow
                 />
 
-                <group rotation={[0, frame * 0.003, 0]}>
+                <group rotation={[0, frame * 0.0015, 0]}>
+                  {/* Pulau */}
                   <mesh position={[0, -0.85, 0]}>
                     <cylinderGeometry args={[5.5, 4.7, 1.3, 9]} />
                     <meshStandardMaterial color="#7a5639" flatShading />
                   </mesh>
 
+                  {/* Rumput */}
                   <mesh position={[0, -0.18, 0]}>
                     <cylinderGeometry args={[5.45, 5.45, 0.12, 9]} />
                     <meshStandardMaterial color="#79ad58" flatShading />
                   </mesh>
 
+                  {/* Gunung */}
                   <mesh position={[-2, 0.6, -2]}>
                     <coneGeometry args={[1.5, 2.5, 5]} />
                     <meshStandardMaterial color="#73966b" flatShading />
                   </mesh>
 
+                  {/* Salju */}
                   <mesh position={[-2, 1.85, -2]}>
                     <coneGeometry args={[0.65, 1, 5]} />
                     <meshStandardMaterial color="#d9e5d7" flatShading />
@@ -139,14 +231,16 @@ jobs:
 
                   <House />
                 </group>
+
+                <Character />
               </ThreeCanvas>
             );
           };
 
           const Root = () => (
             <Composition
-              id="Island"
-              component={Island}
+              id="WorldCharacter"
+              component={World}
               durationInFrames={90}
               fps={30}
               width={1080}
@@ -157,14 +251,14 @@ jobs:
           registerRoot(Root);
           EOF
 
-      - name: Render 3D MP4
+      - name: Render MP4
         run: |
           npx remotion browser ensure
-          npx remotion render src/index.jsx Island out/island.mp4 --codec=h264 --concurrency=2
+          npx remotion render src/index.jsx WorldCharacter out/world-character.mp4 --codec=h264 --concurrency=2
 
       - name: Upload video
         uses: actions/upload-artifact@v4
         with:
-          name: low-poly-3d-test
-          path: out/island.mp4
+          name: world-character-test
+          path: out/world-character.mp4
           if-no-files-found: error
