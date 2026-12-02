@@ -1,19 +1,94 @@
 
-name: Renderer Test
+name: Remotion Render Test
 
 on:
   workflow_dispatch:
 
 jobs:
-  test:
+  render:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Check environment
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Remotion
         run: |
-          echo "Renderer environment is ready"
-          node --version
-          npm --version
-          ffmpeg -version | head -n 1
-          nproc
-          free -h
+          npm init -y
+          npm install remotion@4 @remotion/cli@4 react@18 react-dom@18
+
+      - name: Create test composition
+        run: |
+          mkdir -p src out
+
+          cat > src/index.jsx <<'EOF'
+          import React from "react";
+          import {registerRoot} from "remotion";
+          import {Composition, AbsoluteFill, useCurrentFrame, interpolate} from "remotion";
+
+          const TestVideo = () => {
+            const frame = useCurrentFrame();
+            const x = interpolate(frame, [0, 89], [-300, 300]);
+
+            return (
+              <AbsoluteFill
+                style={{
+                  background: "linear-gradient(160deg, #101827, #164e63)",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  color: "white",
+                  fontFamily: "Arial"
+                }}
+              >
+                <div style={{
+                  fontSize: 90,
+                  fontWeight: "bold",
+                  marginBottom: 50
+                }}>
+                  DI BALIK ITU
+                </div>
+                <div style={{
+                  width: 180,
+                  height: 180,
+                  borderRadius: 30,
+                  background: "#22d3ee",
+                  transform: `translateX(${x}px) rotate(${frame * 4}deg)`
+                }} />
+                <div style={{fontSize: 42, marginTop: 70}}>
+                  REMOTION TEST
+                </div>
+              </AbsoluteFill>
+            );
+          };
+
+          const Root = () => (
+            <Composition
+              id="Test"
+              component={TestVideo}
+              durationInFrames={90}
+              fps={30}
+              width={1080}
+              height={1920}
+            />
+          );
+
+          registerRoot(Root);
+          EOF
+
+      - name: Render MP4
+        run: |
+          npx remotion browser ensure
+          npx remotion render src/index.jsx Test out/test.mp4 --codec=h264 --concurrency=2
+
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-test
+          path: out/test.mp4
+          if-no-files-found: error
