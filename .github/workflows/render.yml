@@ -1,0 +1,19 @@
+
+name: Renderer Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check environment
+        run: |
+          echo "Renderer environment is ready"
+          node --version
+          npm --version
+          ffmpeg -version | head -n 1
+          nproc
+          free -h
